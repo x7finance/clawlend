@@ -1,0 +1,3 @@
+[test]
+# Only run tests in apps/web - contracts use hardhat
+root = "apps/web"

@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+
+# Disallow admin paths (if any added later)
+Disallow: /admin/
+Disallow: /api/internal/
+
+# Sitemap location
+Sitemap: https://www.clawlend.com/sitemap.xml

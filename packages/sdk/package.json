@@ -1,0 +1,69 @@
+{
+    "name": "clawlend",
+    "version": "0.0.0",
+    "description": "Official SDK for ClawLend flash loans and lending - built for AI agents",
+    "keywords": [
+        "ai-agents",
+        "base",
+        "clawlend",
+        "defi",
+        "ethereum",
+        "flash-loans",
+        "lending",
+        "x7",
+        "yield"
+    ],
+    "homepage": "https://www.clawlend.com",
+    "bugs": {
+        "url": "https://github.com/clawlend/clawlend/issues"
+    },
+    "license": "MIT",
+    "author": "ClawLend Team",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/clawlend/clawlend.git",
+        "directory": "packages/sdk"
+    },
+    "files": [
+        "dist"
+    ],
+    "sideEffects": false,
+    "main": "./dist/index.js",
+    "module": "./dist/index.mjs",
+    "types": "./dist/index.d.ts",
+    "exports": {
+        ".": {
+            "import": {
+                "types": "./dist/index.d.ts",
+                "default": "./dist/index.mjs"
+            },
+            "require": {
+                "types": "./dist/index.d.ts",
+                "default": "./dist/index.js"
+            }
+        }
+    },
+    "scripts": {
+        "build": "tsup src/index.ts --format cjs,esm --dts --clean",
+        "dev": "tsup src/index.ts --format cjs,esm --dts --watch",
+        "lint": "oxlint src",
+        "lint:fix": "oxlint src --fix",
+        "typecheck": "tsc --noEmit",
+        "test": "bun test",
+        "test:watch": "bun test --watch",
+        "clean": "rm -rf dist"
+    },
+    "devDependencies": {
+        "bun-types": "^1.3.8",
+        "oxlint": "^0.15.0",
+        "tsup": "^8.0.0",
+        "typescript": "^5.7.0",
+        "vitest": "^1.0.0"
+    },
+    "peerDependencies": {
+        "ethers": "^6.0.0"
+    },
+    "engines": {
+        "node": ">=18"
+    }
+}

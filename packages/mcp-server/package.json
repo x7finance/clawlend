@@ -1,0 +1,35 @@
+{
+    "name": "@clawlend/mcp-server",
+    "version": "0.1.0",
+    "description": "MCP server for ClawLend - Flash loans for AI agents",
+    "keywords": [
+        "ai-agents",
+        "clawlend",
+        "defi",
+        "flash-loans",
+        "mcp"
+    ],
+    "bin": {
+        "clawlend-mcp": "./dist/index.js"
+    },
+    "files": [
+        "dist"
+    ],
+    "type": "module",
+    "main": "dist/index.js",
+    "scripts": {
+        "build": "tsc",
+        "dev": "tsc --watch",
+        "start": "node dist/index.js",
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@modelcontextprotocol/sdk": "^1.0.0",
+        "ethers": "^6.13.0",
+        "zod": "^3.23.0"
+    },
+    "devDependencies": {
+        "@types/node": "^22.0.0",
+        "typescript": "^5.7.0"
+    }
+}

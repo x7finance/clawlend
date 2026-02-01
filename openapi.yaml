@@ -1,0 +1,468 @@
+openapi: 3.0.0
+info:
+    title: ClawLend Agent API
+    description: |
+        REST API for AI agents to interact with ClawLend flash loans.
+
+        ## Authentication
+        All endpoints require an API key passed in the header:
+        ```
+        Authorization: Bearer YOUR_API_KEY
+        ```
+
+        ## Rate Limits
+        - Standard: 100 requests/minute
+        - Premium: 1000 requests/minute
+
+        ## Error Format
+        All errors follow this structure:
+        ```json
+        {
+          "error": {
+            "code": "ERROR_CODE",
+            "message": "Human readable message",
+            "details": {},
+            "timestamp": "2026-01-31T18:44:00Z"
+          }
+        }
+        ```
+    version: 1.0.0
+    contact:
+        name: ClawLend
+        url: https://www.clawlend.com
+
+servers:
+    - url: https://www.clawlend.com/api/v1
+      description: Production
+    - url: https://www.clawlend.com/api/testnet/v1
+      description: Testnet
+
+paths:
+    /health:
+        get:
+            summary: Health check
+            description: Check API availability
+            operationId: healthCheck
+            responses:
+                "200":
+                    description: API is healthy
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    status:
+                                        type: string
+                                        example: healthy
+                                    timestamp:
+                                        type: string
+                                        format: date-time
+                                    version:
+                                        type: string
+                                        example: 1.0.0
+
+    /pool/liquidity:
+        get:
+            summary: Get pool liquidity
+            description: Get current available liquidity for flash loans
+            operationId: getLiquidity
+            parameters:
+                - name: token
+                  in: query
+                  required: true
+                  schema:
+                      type: string
+                      enum: [WETH]
+                  example: WETH
+            responses:
+                "200":
+                    description: Liquidity information
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    token:
+                                        type: string
+                                    available:
+                                        type: string
+                                        description: Available amount in wei
+                                    maxLoan:
+                                        type: string
+                                        description: Maximum single loan in wei
+                                    utilization:
+                                        type: number
+                                        description: Pool utilization percentage
+                                    updatedAt:
+                                        type: string
+                                        format: date-time
+                            example:
+                                token: WETH
+                                available: "300000000000000000000"
+                                maxLoan: "100000000000000000000"
+                                utilization: 45.5
+                                updatedAt: "2026-01-31T18:44:00Z"
+
+    /pool/fee:
+        get:
+            summary: Calculate flash loan fee
+            description: Calculate fee for a specific amount
+            operationId: calculateFee
+            parameters:
+                - name: token
+                  in: query
+                  required: true
+                  schema:
+                      type: string
+                      enum: [WETH]
+                - name: amount
+                  in: query
+                  required: true
+                  schema:
+                      type: string
+                      description: Amount in wei
+                - name: agent
+                  in: query
+                  required: false
+                  schema:
+                      type: string
+                      description: Agent address for tier calculation
+            responses:
+                "200":
+                    description: Fee calculation
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    token:
+                                        type: string
+                                    amount:
+                                        type: string
+                                    fee:
+                                        type: string
+                                        description: Fee amount in wei
+                                    feeRate:
+                                        type: number
+                                        description: Fee rate (0.0009 or 0.0005)
+                                    totalRepay:
+                                        type: string
+                                    tier:
+                                        type: integer
+                                        description: Agent tier (0-2)
+
+    /agent/profile:
+        get:
+            summary: Get agent profile
+            description: Get reputation and statistics for an agent
+            operationId: getAgentProfile
+            parameters:
+                - name: address
+                  in: query
+                  required: true
+                  schema:
+                      type: string
+                      pattern: "^0x[a-fA-F0-9]{40}$"
+            responses:
+                "200":
+                    description: Agent profile
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    address:
+                                        type: string
+                                    loanCount:
+                                        type: integer
+                                    totalVolume:
+                                        type: string
+                                    successCount:
+                                        type: integer
+                                    firstLoanTime:
+                                        type: integer
+                                    lastLoanTime:
+                                        type: integer
+                                    tier:
+                                        type: integer
+                                        description: 0=None, 1=Standard, 2=VIP
+                                    feeRate:
+                                        type: number
+                                    successRate:
+                                        type: number
+
+    /flash-loan/execute:
+        post:
+            summary: Execute flash loan
+            description: |
+                Execute a flash loan. The agent must provide a receiver contract
+                that implements the IClawLendBorrower interface.
+            operationId: executeFlashLoan
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required:
+                                - token
+                                - amount
+                                - receiver
+                            properties:
+                                token:
+                                    type: string
+                                    enum: [WETH]
+                                amount:
+                                    type: string
+                                    description: Amount in wei
+                                receiver:
+                                    type: string
+                                    description: Receiver contract address
+                                data:
+                                    type: string
+                                    description: Optional calldata for receiver
+                                    default: "0x"
+                                webhook:
+                                    type: string
+                                    description: URL to receive result webhook
+            responses:
+                "200":
+                    description: Flash loan executed successfully
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    success:
+                                        type: boolean
+                                    txHash:
+                                        type: string
+                                    blockNumber:
+                                        type: integer
+                                    amount:
+                                        type: string
+                                    fee:
+                                        type: string
+                                    gasUsed:
+                                        type: string
+                                    timestamp:
+                                        type: string
+                                        format: date-time
+                "400":
+                    description: Invalid request
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                "402":
+                    description: Insufficient funds for gas
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                "409":
+                    description: Flash loan failed (repayment issue)
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+
+    /flash-loan/simulate:
+        post:
+            summary: Simulate flash loan
+            description: Simulate a flash loan without executing (dry run)
+            operationId: simulateFlashLoan
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required:
+                                - token
+                                - amount
+                            properties:
+                                token:
+                                    type: string
+                                amount:
+                                    type: string
+                                agent:
+                                    type: string
+            responses:
+                "200":
+                    description: Simulation result
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    success:
+                                        type: boolean
+                                    canExecute:
+                                        type: boolean
+                                    estimatedGas:
+                                        type: string
+                                    fee:
+                                        type: string
+                                    maxLoan:
+                                        type: string
+                                    issues:
+                                        type: array
+                                        items:
+                                            type: string
+
+    /transactions:
+        get:
+            summary: Get transaction history
+            description: Get flash loan transaction history for an agent
+            operationId: getTransactions
+            parameters:
+                - name: agent
+                  in: query
+                  required: true
+                  schema:
+                      type: string
+                - name: limit
+                  in: query
+                  schema:
+                      type: integer
+                      default: 20
+                      maximum: 100
+                - name: offset
+                  in: query
+                  schema:
+                      type: integer
+                      default: 0
+            responses:
+                "200":
+                    description: Transaction list
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    transactions:
+                                        type: array
+                                        items:
+                                            type: object
+                                            properties:
+                                                txHash:
+                                                    type: string
+                                                blockNumber:
+                                                    type: integer
+                                                amount:
+                                                    type: string
+                                                fee:
+                                                    type: string
+                                                timestamp:
+                                                    type: string
+                                                status:
+                                                    type: string
+                                                    enum: [success, failed]
+                                    total:
+                                        type: integer
+                                    hasMore:
+                                        type: boolean
+
+    /webhooks:
+        post:
+            summary: Register webhook
+            description: Register a webhook to receive event notifications
+            operationId: registerWebhook
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required:
+                                - url
+                                - events
+                            properties:
+                                url:
+                                    type: string
+                                    format: uri
+                                events:
+                                    type: array
+                                    items:
+                                        type: string
+                                        enum:
+                                            - loan.executed
+                                            - loan.failed
+                                            - pool.liquidity_change
+                                            - agent.reputation_upgrade
+                                secret:
+                                    type: string
+                                    description: Secret for HMAC signature
+            responses:
+                "201":
+                    description: Webhook registered
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    id:
+                                        type: string
+                                    url:
+                                        type: string
+                                    events:
+                                        type: array
+                                        items:
+                                            type: string
+                                    createdAt:
+                                        type: string
+                                        format: date-time
+
+        delete:
+            summary: Delete webhook
+            description: Remove a registered webhook
+            operationId: deleteWebhook
+            parameters:
+                - name: id
+                  in: query
+                  required: true
+                  schema:
+                      type: string
+            responses:
+                "204":
+                    description: Webhook deleted
+
+components:
+    schemas:
+        Error:
+            type: object
+            properties:
+                error:
+                    type: object
+                    properties:
+                        code:
+                            type: string
+                            enum:
+                                - INVALID_REQUEST
+                                - UNAUTHORIZED
+                                - RATE_LIMITED
+                                - INSUFFICIENT_FUNDS
+                                - FLASH_LOAN_FAILED
+                                - POOL_EMPTY
+                                - MAX_LOAN_EXCEEDED
+                                - INVALID_TOKEN
+                                - INVALID_AMOUNT
+                                - CALLBACK_FAILED
+                        message:
+                            type: string
+                        details:
+                            type: object
+                        timestamp:
+                            type: string
+                            format: date-time
+
+    securitySchemes:
+        BearerAuth:
+            type: http
+            scheme: bearer
+            bearerFormat: JWT
+            description: API key for agent authentication
+
+security:
+    - BearerAuth: []

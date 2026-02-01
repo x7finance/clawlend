@@ -1,0 +1,27 @@
+{
+    "name": "clawlend-contracts",
+    "version": "1.0.0",
+    "description": "ClawLend Flash Loan Smart Contracts",
+    "scripts": {
+        "compile": "hardhat compile",
+        "test": "hardhat test",
+        "test:coverage": "hardhat coverage",
+        "deploy:testnet": "hardhat run deploy-testnet.js --network baseSepolia",
+        "deploy:base": "hardhat run deploy.js --network base",
+        "test:flashloan": "hardhat run scripts/test-flash-loan.js --network baseSepolia",
+        "update:addresses": "node scripts/update-addresses.js",
+        "verify": "hardhat verify",
+        "node": "hardhat node",
+        "fork": "FORK=true hardhat node",
+        "clean": "hardhat clean && rm -rf cache artifacts"
+    },
+    "dependencies": {
+        "@openzeppelin/contracts": "^5.0.0"
+    },
+    "devDependencies": {
+        "@nomicfoundation/hardhat-toolbox": "^4.0.0",
+        "chai": "^4.3.0",
+        "dotenv": "^16.3.0",
+        "hardhat": "^2.19.0"
+    }
+}

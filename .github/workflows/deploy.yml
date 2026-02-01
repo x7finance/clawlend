@@ -1,0 +1,22 @@
+name: Deploy to Vercel
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+        branches: [main]
+
+jobs:
+    deploy:
+        runs-on: ubuntu-latest
+        if: github.ref == 'refs/heads/main'
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Deploy to Vercel
+              uses: vercel/action-deploy@v1
+              with:
+                  # VERCEL_TOKEN, VERCEL_ORG_ID, and VERCEL_PROJECT_ID must be set in repository secrets
+                  vercel-token: ${{ secrets.VERCEL_TOKEN }}
+                  vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
+                  vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
